@@ -1,0 +1,17 @@
+# Connected overlay for GitLab Runner: operator + jobs namespace + instance.
+# gitlabUrl patched to the live GitLab route (mirrors config/env.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../operator
+  - ../../jobs
+  - ../../instance/base
+patches:
+  - target:
+      group: apps.gitlab.com
+      kind: Runner
+      name: gitlab-runner
+    patch: |-
+      - op: replace
+        path: /spec/gitlabUrl
+        value: https://gitlab.apps.ocp.52l7g.sandbox5432.opentlc.com

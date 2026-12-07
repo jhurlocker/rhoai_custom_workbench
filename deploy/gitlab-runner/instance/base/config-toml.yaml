@@ -1,0 +1,26 @@
+# Kubernetes executor settings for the runner, consumed via `spec.config`.
+# Note: per operator docs (known issue #229), `kubernetes.namespace` must be
+# set through `spec.namespace`, NOT through this template — it is omitted here.
+# Helper image runs as 1001:1001; build containers match to avoid git
+# "dubious ownership" / cache permission errors on OpenShift (same UID the
+# RHOAI workbench images use).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: runner-config-toml
+  namespace: gitlab-runner
+  labels:
+    app.kubernetes.io/part-of: gitlab-runner
+data:
+  config.toml: |
+    [[runners]]
+      [runners.kubernetes]
+        service_account = "gitlab-ci"
+        cpu_request = "100m"
+        cpu_limit = "1"
+        memory_request = "256Mi"
+        memory_limit = "2Gi"
+        poll_timeout = 180
+        # No explicit run_as_user here: OpenShift restricted-v2 enforces the
+        # namespace UID range. The operator's init-permissions container
+        # reconciles helper/build ownership instead.

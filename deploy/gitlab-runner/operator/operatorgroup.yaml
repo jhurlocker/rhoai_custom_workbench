@@ -1,0 +1,9 @@
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: gitlab-runner
+  namespace: gitlab-runner
+spec:
+  # Be explicit even though this CSV also supports other modes.
+  targetNamespaces:
+    - gitlab-runner

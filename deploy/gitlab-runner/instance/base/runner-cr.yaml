@@ -1,0 +1,20 @@
+# GitLab Runner (Kubernetes executor) managed by the GitLab Runner Operator.
+# Secret `gitlab-runner-token` (key: runner-token, glrt- token created via the
+# GitLab API by scripts/gitlab-runner-register.sh) must exist before apply.
+# TLS: GitLab's route uses the cluster's publicly-trusted wildcard cert —
+# no custom CA needed (disconnected overlay may differ).
+apiVersion: apps.gitlab.com/v1beta2
+kind: Runner
+metadata:
+  name: gitlab-runner
+  namespace: gitlab-runner
+spec:
+  gitlabUrl: https://gitlab.apps.example.com   # PATCHED BY OVERLAY
+  token: gitlab-runner-token
+  tags: openshift,image-build
+  concurrent: 2          # single-node cluster — keep low (config/env.yaml)
+  interval: 10
+  runUntagged: false
+  # dedicated namespace for job pods (NOT via config.toml — see operator docs)
+  namespace: gitlab-runner-jobs
+  config: runner-config-toml
