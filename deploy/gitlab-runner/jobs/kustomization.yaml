@@ -5,3 +5,5 @@ resources:
   - serviceaccount.yaml
   - rbac.yaml
   - build-scc.yaml
+  - network-policy.yaml
+  - egress-firewall.yaml

@@ -1,0 +1,11 @@
+{
+  "spec": {
+    "deploymentSpec": [
+      {
+        "name": "hold-until-project-scope-validated",
+        "patchType": "merge",
+        "patch": "{\"replicas\":0}"
+      }
+    ]
+  }
+}

@@ -1,26 +1,6 @@
-# SCC for GitLab CI build pods (Buildah).
-#
-# Mirrors the recipe Red Hat ships for CI image builds on OpenShift — the
-# OpenShift Pipelines operator's `pipelines-scc` — with the same posture:
-#   allowedCapabilities: SETFCAP only (buildah requirement, Red Hat KB 7016013)
-#   requiredDropCapabilities: MKNOD
-#   runAsUser: RunAsAny  (buildah runs as its image user, root-in-container;
-#     still SELinux-confined, no host namespaces, no privilege escalation)
-#   default seccomp (RuntimeDefault)
-#
-# Rootless buildah is NOT viable on this cluster: verified live that the
-# runtime-default seccomp profile blocks unshare(CLONE_NEWUSER) with ENOSYS
-# (2026-12-07, see SESSION_LOG session 4). The only rootless alternative is
-# seccomp Unconfined, which violates the PodSecurity baseline and exposes a
-# larger syscall surface than container-root with default seccomp.
-#
-# APPROVED by user (2026-12-07): "use the documented default that is
-# supported. proceed with phase 4" — the documented, Red Hat-supported
-# default (INSTRUCTIONS.md Phase 4 Option A with the SCC caveat; pipelines-scc
-# semantics). See DECISIONS.md ADR-013.
-#
-# Bound EXCLUSIVELY to SA gitlab-ci in gitlab-runner-jobs via the Role +
-# RoleBinding below. No other service account can use this SCC.
+# Provisional rootful Buildah SCC; explicit uid-0 RuntimeDefault probe evidence
+# lives in progress/evidence/adr-013. No host access and no privilege escalation.
+# Unconfined is under review against the OCP 4.20 userns alternative.
 apiVersion: security.openshift.io/v1
 kind: SecurityContextConstraints
 metadata:
@@ -31,6 +11,7 @@ metadata:
       buildah). Do not bind to other service accounts.
 priority: 0
 allowPrivilegedContainer: false
+allowPrivilegeEscalation: false
 defaultAllowPrivilegeEscalation: false
 allowHostNetwork: false
 allowHostPorts: false
@@ -45,9 +26,7 @@ allowedUnsafeSysctls: null
 seLinuxContext:
   type: MustRunAs
 # runtime/default first: pods that don't request a profile keep the default.
-# Unconfined allowed for build pods: required by buildah's user-namespace
-# reexec (verified live — see ADR-013); the runner requests it via
-# pod_security_context.seccomp_profile_type.
+# Unconfined currently needed by pinned Buildah without SYS_ADMIN; see ADR-013.
 seccompProfiles:
   - runtime/default
   - Unconfined

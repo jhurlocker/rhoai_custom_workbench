@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: buildah-userns-restricted-v3
+  namespace: gitlab-runner-jobs
+  annotations:
+    openshift.io/required-scc: restricted-v3
+  labels:
+    app: buildah-posture-probe
+spec:
+  serviceAccountName: gitlab-ci
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+  containers:
+  - name: build
+    image: registry.redhat.io/rhel9/buildah@sha256:145738f702164cf0c0eeab58fc12b34782ac43c3ec9a025dcce08e74f147eda3
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+    env:
+    - name: BUILDAH_ISOLATION
+      value: chroot
+    - name: STORAGE_DRIVER
+      value: vfs
+    - name: HOME
+      value: /tmp
+    command:
+    - /bin/bash
+    - -c
+    - 'set +e
+
+      id
+
+      cat /proc/self/uid_map
+
+      cat /proc/self/status | grep -E ''^(Uid|Gid|Cap|NoNewPrivs|Seccomp)''
+
+      printf ''buildah-related environment\n''
+
+      env | sort | grep -E ''BUILDAH|STORAGE|USERNS|CONTAINERS|XDG''
+
+      buildah --version
+
+      mkdir -p /tmp/probe
+
+      printf ''FROM scratch\nCOPY marker /marker\n'' > /tmp/probe/Containerfile
+
+      printf ''probe\n'' > /tmp/probe/marker
+
+      buildah --log-level=debug --storage-driver=vfs bud --isolation=chroot -t localhost/seccomp-probe
+      /tmp/probe
+
+      rc=$?
+
+      echo BUILD_EXIT_CODE=$rc
+
+      sleep 600
+
+      '
+  hostUsers: false

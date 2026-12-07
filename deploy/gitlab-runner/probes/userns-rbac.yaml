@@ -1,0 +1,28 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: use-nested-container-scc
+  namespace: gitlab-runner-jobs
+rules:
+- apiGroups:
+  - security.openshift.io
+  resources:
+  - securitycontextconstraints
+  resourceNames:
+  - nested-container
+  verbs:
+  - use
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gitlab-ci-use-nested-container-scc
+  namespace: gitlab-runner-jobs
+subjects:
+- kind: ServiceAccount
+  name: gitlab-ci
+  namespace: gitlab-runner-jobs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: use-nested-container-scc
