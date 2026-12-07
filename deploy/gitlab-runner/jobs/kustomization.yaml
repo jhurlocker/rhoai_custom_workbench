@@ -4,3 +4,4 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
+  - build-scc.yaml

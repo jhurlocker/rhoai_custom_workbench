@@ -1,0 +1,36 @@
+# =============================================================================
+# Phase 4 validation pipeline: rootless Buildah build -> push -> in-cluster
+# pull, entirely on the OpenShift runner (tags: openshift).
+# Phase 5 replaces this with the full workbench-builder pipeline
+# (lint -> build -> test -> scan -> push -> register -> notify).
+# =============================================================================
+stages:
+  - build
+  - verify
+
+variables:
+  # Rootless buildah (job pods run as a random non-root UID under the
+  # gitlab-ci-build SCC).
+  BUILDAH_ISOLATION: chroot
+  STORAGE_DRIVER: vfs
+  IMAGE: $CI_REGISTRY_IMAGE/hello
+
+.buildah:
+  image: registry.redhat.io/rhel9/buildah@sha256:145738f702164cf0c0eeab58fc12b34782ac43c3ec9a025dcce08e74f147eda3
+  tags:
+    - openshift
+
+build-hello:
+  extends: .buildah
+  stage: build
+  script:
+    - cd "$CI_PROJECT_DIR"
+    - buildah --storage-driver=vfs bud --isolation=chroot -t "$IMAGE:$CI_COMMIT_SHORT_SHA" images/hello
+    - buildah --storage-driver=vfs push --creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" "$IMAGE:$CI_COMMIT_SHORT_SHA" "docker://$IMAGE:$CI_COMMIT_SHORT_SHA"
+
+verify-pull:
+  extends: .buildah
+  stage: verify
+  script:
+    - buildah --storage-driver=vfs pull --creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" "docker://$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - buildah --storage-driver=vfs images

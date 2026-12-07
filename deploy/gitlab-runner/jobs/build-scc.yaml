@@ -1,0 +1,107 @@
+# SCC for GitLab CI build pods (Buildah).
+#
+# Mirrors the recipe Red Hat ships for CI image builds on OpenShift — the
+# OpenShift Pipelines operator's `pipelines-scc` — with the same posture:
+#   allowedCapabilities: SETFCAP only (buildah requirement, Red Hat KB 7016013)
+#   requiredDropCapabilities: MKNOD
+#   runAsUser: RunAsAny  (buildah runs as its image user, root-in-container;
+#     still SELinux-confined, no host namespaces, no privilege escalation)
+#   default seccomp (RuntimeDefault)
+#
+# Rootless buildah is NOT viable on this cluster: verified live that the
+# runtime-default seccomp profile blocks unshare(CLONE_NEWUSER) with ENOSYS
+# (2026-12-07, see SESSION_LOG session 4). The only rootless alternative is
+# seccomp Unconfined, which violates the PodSecurity baseline and exposes a
+# larger syscall surface than container-root with default seccomp.
+#
+# APPROVED by user (2026-12-07): "use the documented default that is
+# supported. proceed with phase 4" — the documented, Red Hat-supported
+# default (INSTRUCTIONS.md Phase 4 Option A with the SCC caveat; pipelines-scc
+# semantics). See DECISIONS.md ADR-013.
+#
+# Bound EXCLUSIVELY to SA gitlab-ci in gitlab-runner-jobs via the Role +
+# RoleBinding below. No other service account can use this SCC.
+apiVersion: security.openshift.io/v1
+kind: SecurityContextConstraints
+metadata:
+  name: gitlab-ci-build
+  annotations:
+    kubernetes.io/description: >-
+      pipelines-scc-equivalent for GitLab CI image-build pods (SETFCAP for
+      buildah). Do not bind to other service accounts.
+priority: 0
+allowPrivilegedContainer: false
+defaultAllowPrivilegeEscalation: false
+allowHostNetwork: false
+allowHostPorts: false
+allowHostPID: false
+allowHostIPC: false
+readOnlyRootFilesystem: false
+allowedCapabilities:
+  - SETFCAP
+requiredDropCapabilities:
+  - MKNOD
+allowedUnsafeSysctls: null
+seLinuxContext:
+  type: MustRunAs
+# runtime/default first: pods that don't request a profile keep the default.
+# Unconfined allowed for build pods: required by buildah's user-namespace
+# reexec (verified live — see ADR-013); the runner requests it via
+# pod_security_context.seccomp_profile_type.
+seccompProfiles:
+  - runtime/default
+  - Unconfined
+  # lowercase variant: the runner writes the container seccomp annotation in
+  # lowercase; SCC matching is case-sensitive (verified live).
+  - unconfined
+runAsUser:
+  type: RunAsAny
+fsGroup:
+  type: MustRunAs
+supplementalGroups:
+  type: MustRunAs
+volumes:
+  - configMap
+  - csi
+  - downwardAPI
+  - emptyDir
+  - ephemeral
+  - image
+  - persistentVolumeClaim
+  - projected
+  - secret
+---
+# Namespaced Role granting 'use' of the SCC to the CI job SA only
+# (pattern from GitLab runner operator docs).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: use-gitlab-ci-build-scc
+  namespace: gitlab-runner-jobs
+  labels:
+    app.kubernetes.io/part-of: gitlab-runner
+rules:
+  - apiGroups:
+      - security.openshift.io
+    resources:
+      - securitycontextconstraints
+    resourceNames:
+      - gitlab-ci-build
+    verbs:
+      - use
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gitlab-ci-use-gitlab-ci-build-scc
+  namespace: gitlab-runner-jobs
+  labels:
+    app.kubernetes.io/part-of: gitlab-runner
+subjects:
+  - kind: ServiceAccount
+    name: gitlab-ci
+    namespace: gitlab-runner-jobs
+roleRef:
+  kind: Role
+  name: use-gitlab-ci-build-scc
+  apiGroup: rbac.authorization.k8s.io

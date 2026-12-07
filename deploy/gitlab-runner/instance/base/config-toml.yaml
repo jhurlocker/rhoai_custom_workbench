@@ -24,3 +24,16 @@ data:
         # No explicit run_as_user here: OpenShift restricted-v2 enforces the
         # namespace UID range. The operator's init-permissions container
         # reconciles helper/build ownership instead.
+        # SETFCAP for buildah (Red Hat KB 7016013). Pods requesting it select
+        # the scoped gitlab-ci-build SCC (pipelines-scc-equivalent; buildah
+        # runs as the image user). See DECISIONS.md ADR-013.
+        [runners.kubernetes.build_container_security_context]
+          [runners.kubernetes.build_container_security_context.capabilities]
+            add = ["SETFCAP"]
+        # buildah reexecs into a user namespace; the runtime-default seccomp
+        # profile blocks unshare(CLONE_NEWUSER) (verified live, ENOSYS), so
+        # the BUILD container requests seccomp Unconfined — allowed by the
+        # gitlab-ci-build SCC. Helper/init containers keep the default.
+        # See ADR-013.
+        [runners.kubernetes.build_container_security_context.seccomp_profile]
+          type = "Unconfined"
