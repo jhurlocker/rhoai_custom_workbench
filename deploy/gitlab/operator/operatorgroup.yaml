@@ -1,0 +1,9 @@
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: gitlab-system
+  namespace: gitlab-system
+spec:
+  # GitLab operator CSV supports OwnNamespace only; be explicit.
+  targetNamespaces:
+    - gitlab-system

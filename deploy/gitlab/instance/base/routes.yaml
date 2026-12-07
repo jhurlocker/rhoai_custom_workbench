@@ -1,0 +1,67 @@
+# OpenShift Routes for GitLab web, registry, and KAS.
+# chart 10.x no longer renders Ingress objects (Gateway API only), so the
+# operator's documented "Ingress -> Route translation" flow is gone. We
+# create Routes directly against the chart's services instead.
+# Edge termination: the cluster router's publicly-trusted wildcard cert
+# secures TLS (see ENVIRONMENT.md).
+# SSH (gitlab-gitlab-shell) is intentionally not exposed: OpenShift Routes
+# do not support Git-over-SSH; CI uses HTTPS.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gitlab-webservice-default
+  namespace: gitlab-system
+  labels:
+    app: webservice
+    app.kubernetes.io/part-of: gitlab
+spec:
+  host: gitlab.apps.example.com        # PATCHED BY OVERLAY
+  to:
+    kind: Service
+    name: gitlab-webservice-default
+    weight: 100
+  port:
+    targetPort: http-workhorse
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gitlab-registry
+  namespace: gitlab-system
+  labels:
+    app: registry
+    app.kubernetes.io/part-of: gitlab
+spec:
+  host: registry.apps.example.com      # PATCHED BY OVERLAY
+  to:
+    kind: Service
+    name: gitlab-registry
+    weight: 100
+  port:
+    targetPort: http-registry
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gitlab-kas
+  namespace: gitlab-system
+  labels:
+    app: kas
+    app.kubernetes.io/part-of: gitlab
+spec:
+  host: kas.apps.example.com            # PATCHED BY OVERLAY
+  to:
+    kind: Service
+    name: gitlab-kas
+    weight: 100
+  port:
+    targetPort: tcp-kas-external-api
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

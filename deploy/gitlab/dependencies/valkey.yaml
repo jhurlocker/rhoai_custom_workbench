@@ -1,0 +1,95 @@
+# External Valkey (Redis-compatible) for GitLab. GitLab 19 supports Valkey 8.
+# Single replica / RWO PVC. Password in Secret gitlab-redis-password
+# (created by scripts/gitlab-secrets.sh).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-redis-data
+  namespace: gitlab-system
+  labels:
+    app.kubernetes.io/part-of: gitlab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitlab-redis
+  namespace: gitlab-system
+  labels:
+    app: gitlab-redis
+    app.kubernetes.io/part-of: gitlab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gitlab-redis
+  template:
+    metadata:
+      labels:
+        app: gitlab-redis
+        app.kubernetes.io/part-of: gitlab
+    spec:
+      # No fixed fsGroup: OpenShift restricted-v2 auto-assigns a valid one.
+      containers:
+        - name: valkey
+          image: docker.io/valkey/valkey:8.1.12
+          command:
+            - docker-entrypoint.sh
+            - valkey-server
+            - --requirepass
+            - $(REDIS_PASSWORD)
+            - --appendonly
+            - "yes"
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-redis-password
+                  key: password
+          ports:
+            - containerPort: 6379
+              name: redis
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - valkey-cli --no-auth-warning -a "$REDIS_PASSWORD" ping | grep PONG
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gitlab-redis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitlab-redis
+  namespace: gitlab-system
+  labels:
+    app: gitlab-redis
+spec:
+  selector:
+    app: gitlab-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

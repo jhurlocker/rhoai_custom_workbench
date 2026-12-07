@@ -1,0 +1,118 @@
+# External PostgreSQL 17 for GitLab (chart 10.x removed the bundled database).
+# Single replica / RWO PVC: acceptable on this single-node cluster (ADR-006).
+# Credentials live in Secret gitlab-postgres-password (created by
+# scripts/gitlab-secrets.sh, never committed).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitlab-postgres-initdb
+  namespace: gitlab-system
+  labels:
+    app.kubernetes.io/part-of: gitlab
+data:
+  01-extensions.sql: |
+    -- Extensions required by GitLab (see docs.gitlab.com external-db)
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    CREATE EXTENSION IF NOT EXISTS btree_gist;
+    CREATE EXTENSION IF NOT EXISTS plpgsql;
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-postgres-data
+  namespace: gitlab-system
+  labels:
+    app.kubernetes.io/part-of: gitlab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitlab-postgres
+  namespace: gitlab-system
+  labels:
+    app: gitlab-postgres
+    app.kubernetes.io/part-of: gitlab
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO volume on a single node
+  selector:
+    matchLabels:
+      app: gitlab-postgres
+  template:
+    metadata:
+      labels:
+        app: gitlab-postgres
+        app.kubernetes.io/part-of: gitlab
+    spec:
+      # No fixed fsGroup: OpenShift restricted-v2 auto-assigns a valid one.
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:17.6
+          env:
+            - name: POSTGRES_DB
+              value: gitlabhq_production
+            - name: POSTGRES_USER
+              value: gitlab
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-postgres-password
+                  key: password
+            # subPath trick to avoid lost+found colliding with initdb
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+              name: postgres
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: initdb
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "gitlab", "-d", "gitlabhq_production"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "gitlab", "-d", "gitlabhq_production"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gitlab-postgres-data
+        - name: initdb
+          configMap:
+            name: gitlab-postgres-initdb
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitlab-postgres
+  namespace: gitlab-system
+  labels:
+    app: gitlab-postgres
+spec:
+  selector:
+    app: gitlab-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
