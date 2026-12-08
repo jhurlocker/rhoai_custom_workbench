@@ -1,10 +1,7 @@
-# Phase 1 seed inventory: build tooling and RHOAI bases.
-# Full GitLab/operator/helper inventory and disconnected pull validation remain pending.
+# Host build bases only. Retired Buildah/runner images removed.
 apiVersion: mirror.openshift.io/v2alpha1
 kind: ImageSetConfiguration
 mirror:
   additionalImages:
-  - name: registry.redhat.io/rhel9/buildah@sha256:145738f702164cf0c0eeab58fc12b34782ac43c3ec9a025dcce08e74f147eda3
-  - name: registry.redhat.io/rhoai/odh-workbench-jupyter-minimal-cpu-py312-rhel9@sha256:70f68dd3b4a8bd38acad560f37977fa3b690af504c9871d7bea7f4e914161f60
-  - name: registry.redhat.io/rhoai/odh-workbench-jupyter-minimal-cuda-py312-rhel9@sha256:91548cd93c1372dd285db445d0fb67cbe64d04a610db64f569061f1d39b0e49e
-  - name: registry.redhat.io/rhoai/odh-workbench-jupyter-pytorch-cuda-py312-rhel9@sha256:c5f0985a161fbced9daecc8fe5aba1802d3ed38a012d13bde50fb96490024784
+  - name: registry.redhat.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:1526b6bc6797856a6c8659e2af1cae235d5154d6a8a8f29bf556c1f1633a4e88
+  - name: registry.redhat.io/rhoai/odh-workbench-codeserver-datascience-cpu-py312-rhel9@sha256:40bae06a0d70624f9235bd73b4ce9770397f450ddb7ddeefd649d5e13b21a1ce

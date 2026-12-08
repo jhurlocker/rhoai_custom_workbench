@@ -1,27 +1,59 @@
-# rhoai_custom_workbench
+# Custom RHOAI workbench images
 
-GitLab + GitLab Runner on OpenShift, building and registering custom Red Hat
-OpenShift AI (RHOAI) workbench images — connected **and** disconnected, driven
-by a single config switch.
+Build custom workbench images with **Podman on a build host**, then push them to
+a registry and register their immutable digests in OpenShift AI. No in-cluster
+builds or Kubernetes GitLab Runner are required. A future shell executor can
+invoke the same script.
 
-## Status
-Phase 0 (discovery & prerequisites) complete. See `config/env.yaml` for the
-active environment profile.
+Two recipes are included:
 
-## Layout
-```
-config/env.yaml          # the one switch: connectivity + environment facts
-scripts/preflight.sh     # read-only cluster checks against env.yaml
-deploy/                  # kustomize bases + connected/disconnected overlays (phases 2-3)
-workbench-builder/       # GitLab CI project that builds workbench images (phase 5)
-mirror/                  # oc-mirror config, disconnected only (phase 1)
-```
+| Recipe | Shipped RHOAI 3.5 base | Addition |
+|---|---|---|
+| `datascience-maas` | CPU datascience Jupyter | Pinned Python utilities and MaaS usage guide |
+| `codeserver-kiro` | CPU code-server | Official Kiro CLI and device-flow guide |
 
-## Quick start (connected mode)
+Recipe READMEs stay alongside the build script in this repository. They install
+outside the workbench home/PVC and seed `$HOME/README.md` only when it is absent.
+Kiro can be bundled and built offline, but its hosted service needs runtime
+HTTPS access to AWS and user sign-in.
+
+## Quick start
+
+Install Podman, Python 3 with PyYAML, curl, tar, flock, and the OpenShift CLI.
+Copy `config/env.example.yaml` to the local, gitignored `config/env.yaml`, set
+the target registry and cluster settings, then log in
+to the source and destination registries on the host:
+
 ```sh
-scripts/preflight.sh     # verify cluster matches config/env.yaml
-oc apply -k deploy/gitlab/overlays/connected       # phase 2
-oc apply -k deploy/gitlab-runner/overlays/connected # phase 3
+cp -n config/env.example.yaml config/env.yaml
+# Edit config/env.yaml for your environment.
+podman login registry.redhat.io
+podman login quay.io
+oc login https://api.example.com:6443
+scripts/preflight.sh
+
+workbench-builder/build-workbench.sh prepare datascience-maas
+workbench-builder/build-workbench.sh build datascience-maas
+workbench-builder/build-workbench.sh test datascience-maas
+workbench-builder/build-workbench.sh push datascience-maas
+workbench-builder/build-workbench.sh register datascience-maas
 ```
 
-Docs land in `docs/` in phase 8.
+The default wheelhouse build uses `podman build --network=none` and
+`pip install --no-index --find-links`. `prepare` downloads wheels **inside the
+pinned base image**, matching its Python, glibc, and architecture. Repeat with
+`codeserver-kiro`, or use `all` to run the sequence.
+
+Use a host authfile or environment variables for credentials; never put them in
+recipes or git. Private destination registries also need namespace-scoped pull
+credentials in OpenShift.
+
+- [Build-host usage](workbench-builder/README.md)
+- [Adding a recipe](docs/adding-a-recipe.md)
+- [Air-gap preparation and transfer](docs/air-gap.md)
+- [Validation record](docs/validation.md)
+- [Retired GitLab teardown plan](docs/gitlab-teardown-plan.md)
+
+Generated `.work/` contexts, wheels, test/push receipts, and `dist/` bundles are
+ignored by git. There is no automatic runner registration or in-cluster build
+configuration in this solution.

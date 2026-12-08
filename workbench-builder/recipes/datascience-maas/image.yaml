@@ -1,0 +1,17 @@
+name: datascience-maas
+displayName: Data Science + MaaS
+description: CPU datascience workbench for Models-as-a-Service (MaaS). Set MAAS_API_KEY
+  as a Secret and MAAS_API_URL when creating the workbench.
+baseImage: registry.redhat.io/rhoai/odh-workbench-jupyter-datascience-cpu-py312-rhel9@sha256:1526b6bc6797856a6c8659e2af1cae235d5154d6a8a8f29bf556c1f1633a4e88
+rhoaiVersion: '3.5'
+recommendedAccelerators: []
+order: 10
+service: jupyter
+imports:
+- humanize
+- dotenv
+- more_itertools
+software:
+- name: Python
+  version: '3.12'
+allowRpm: false

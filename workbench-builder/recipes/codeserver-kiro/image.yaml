@@ -1,0 +1,21 @@
+name: codeserver-kiro
+displayName: VS Code + Kiro CLI
+description: RHOAI code-server with Kiro CLI. Runtime outbound HTTPS to AWS and user
+  sign-in are required; hosted Kiro is unavailable on air-gapped clusters.
+baseImage: registry.redhat.io/rhoai/odh-workbench-codeserver-datascience-cpu-py312-rhel9@sha256:40bae06a0d70624f9235bd73b4ce9770397f450ddb7ddeefd649d5e13b21a1ce
+rhoaiVersion: '3.5'
+recommendedAccelerators: []
+order: 20
+service: codeserver
+imports:
+- dotenv
+software:
+- name: Python
+  version: '3.12'
+allowRpm: false
+kiro:
+  archiveUrl: https://desktop-release.q.us-east-1.amazonaws.com/3.9.0/kirocli-{arch}-linux.zip
+  architecture: auto
+  version: 3.9.0
+  sha256:
+    x86_64: acb691e5e7eef5ee34b8bdd1de115d88e1db66e3d5d0ecdb61dd8de63c7f91f6

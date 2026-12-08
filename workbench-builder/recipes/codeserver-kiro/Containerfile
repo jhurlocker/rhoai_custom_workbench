@@ -1,0 +1,40 @@
+# BASE_IMAGE is resolved from image.yaml and must be digest pinned.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER 0
+ARG PACKAGE_MODE=wheelhouse
+ARG MAAS_API_URL_DEFAULT=""
+ENV MAAS_API_URL=${MAAS_API_URL_DEFAULT} \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/opt/app-root/workbench-python:${PYTHONPATH} \
+    PATH=/opt/app-root/workbench-python/bin:${PATH}
+COPY recipe/requirements.txt /tmp/workbench-requirements.txt
+COPY wheelhouse/ /tmp/workbench-wheelhouse/
+# Secrets are ephemeral build mounts; no token or CA private material in layers.
+RUN --mount=type=secret,id=pip_config --mount=type=secret,id=ca_bundle \
+    if [ -f /run/secrets/ca_bundle ]; then export PIP_CERT=/run/secrets/ca_bundle; fi; \
+    if [ "$PACKAGE_MODE" = wheelhouse ]; then \
+      python -m pip install --no-cache-dir --target=/opt/app-root/workbench-python --no-index --find-links=/tmp/workbench-wheelhouse -r /tmp/workbench-requirements.txt; \
+    elif [ "$PACKAGE_MODE" = index ]; then \
+      PIP_CONFIG_FILE=/run/secrets/pip_config python -m pip install --no-cache-dir --target=/opt/app-root/workbench-python -r /tmp/workbench-requirements.txt; \
+    else exit 2; fi
+# Unzip the checked archive offline during the build, without installing unzip
+# or retaining the source zip in an image layer.
+RUN --mount=type=bind,source=kiro.zip,target=/tmp/workbench-kiro.zip,ro \
+    --mount=type=bind,source=recipe/install-kiro.py,target=/tmp/install-kiro.py,ro \
+    python /tmp/install-kiro.py /tmp/workbench-kiro.zip /opt/app-root/kiro \
+    && chgrp -R 0 /opt/app-root/kiro \
+    && chmod -R g+rwX /opt/app-root/kiro \
+    && ln -sfn /opt/app-root/kiro/kiro-cli /opt/app-root/bin/kiro-cli
+COPY recipe/README.md /opt/app-root/share/workbench-docs/README.md
+COPY workbench-init.sh /opt/app-root/bin/workbench-init.sh
+RUN chgrp -R 0 /opt/app-root/share/workbench-docs /opt/app-root/bin/workbench-init.sh \
+    && chmod -R g+rwX /opt/app-root/share/workbench-docs \
+    && chmod 0775 /opt/app-root/bin/workbench-init.sh \
+    && chmod -R g+rwX /opt/app-root/workbench-python \
+    && rm -rf /tmp/workbench-wheelhouse /tmp/workbench-requirements.txt
+USER 1001
+WORKDIR /opt/app-root/src
+EXPOSE 8888
+ENTRYPOINT ["/opt/app-root/bin/workbench-init.sh"]
+# prepare appends the exact inspected base CMD here.

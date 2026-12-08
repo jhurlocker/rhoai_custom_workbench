@@ -1,8 +1,0 @@
-# Dedicated namespace for CI job pods (kubernetes executor target).
-# The runner manager lives in gitlab-runner; jobs are isolated here.
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: gitlab-runner-jobs
-  labels:
-    app.kubernetes.io/part-of: gitlab-runner

@@ -1,3 +1,12 @@
 # Task instructions and session progress tracking (not for the repo)
 INSTRUCTIONS.md
 progress/
+
+# Generated build contexts, wheels, bundles, receipts, and local credentials
+workbench-builder/.work/
+workbench-builder/dist/
+*.env.local
+__pycache__/
+
+# Per-cluster defaults stay local; publish only the placeholder template.
+/config/env.yaml

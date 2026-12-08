@@ -1,6 +1,0 @@
-# Phase 4 build-toolchain validation image.
-# NOT a RHOAI workbench image (no Jupyter, no workbench metadata) — it exists
-# only to prove the CI toolchain: Buildah build + push + pull on the
-# OpenShift runner. Phase 5 adds real workbench images under images/.
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest
-CMD ["/bin/sh", "-c", "echo hello from a Buildah pipeline on OpenShift"]
