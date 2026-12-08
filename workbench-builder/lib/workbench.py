@@ -115,9 +115,11 @@ def launcher(args):
     context = Path(args.context)
     wrapper = '''#!/usr/bin/env bash
 set -euo pipefail
-# RHOAI 3.5 Jupyter startup consumes NOTEBOOK_BASE_URL. Preserve an explicit
-# value, otherwise adapt the notebook controller's NB_PREFIX before exec.
-if [[ -n "${NB_PREFIX:-}" && -z "${NOTEBOOK_BASE_URL:-}" ]]; then
+# The base launcher adds both NOTEBOOK_BASE_URL and NOTEBOOK_ARGS to Jupyter's
+# argv. RHOAI already supplies --ServerApp.base_url in NOTEBOOK_ARGS: only
+# synthesize the environment fallback when that CLI option is absent.
+if [[ -n "${NB_PREFIX:-}" && -z "${NOTEBOOK_BASE_URL:-}" ]] &&
+   [[ ! "${NOTEBOOK_ARGS:-}" =~ (^|[[:space:]])--ServerApp[.]base_url(=|[[:space:]]|$) ]]; then
   export NOTEBOOK_BASE_URL="$NB_PREFIX"
 fi
 readme="${HOME:-/opt/app-root/src}/README.md"

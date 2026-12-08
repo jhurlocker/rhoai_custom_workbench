@@ -168,8 +168,13 @@ test_image() {
       if command -v jq; then jq --version; else python -m json.tool --help >/dev/null; fi
       if command -v kiro-cli >/dev/null; then kiro-cli --version; fi
     '
+  local notebook_args=""
+  if [[ "$SERVICE_KIND" == jupyter ]]; then
+    # Reproduce the real RHOAI controller, including its explicit base_url.
+    notebook_args="$(printf '%s\n' '--ServerApp.port=8888' "--ServerApp.token=''" "--ServerApp.password=''" '--ServerApp.base_url=/workbench-probe' '--ServerApp.quit_button=False')"
+  fi
   podman run -d --name "$container" --user "$uid:0" -e HOME=/opt/app-root/src -e NB_PREFIX=/workbench-probe \
-    -e JUPYTER_TOKEN= -e JUPYTER_PASSWORD= -p 127.0.0.1::8888 -v "$volume:/opt/app-root/src:Z" "$image" >/dev/null
+    -e "NOTEBOOK_ARGS=$notebook_args" -e JUPYTER_TOKEN= -e JUPYTER_PASSWORD= -p 127.0.0.1::8888 -v "$volume:/opt/app-root/src:Z" "$image" >/dev/null
   port="$(podman port "$container" 8888/tcp | head -1)"
   local ready=false
   for ((attempt=0; attempt<120; attempt++)); do
@@ -178,6 +183,9 @@ test_image() {
     sleep 2
   done
   if [[ "$ready" != true ]]; then podman logs "$container" >&2; echo 'Workbench did not answer at its NB_PREFIX on port 8888' >&2; return 1; fi
+  if [[ "$SERVICE_KIND" == jupyter ]]; then
+    curl --silent --show-error --fail --max-time 5 "http://$port/workbench-probe/api/status" -o "$STATE/jupyter-status.json"
+  fi
   podman exec "$container" /bin/bash -euo pipefail -c '
     test -s "$HOME/README.md"
     cmp "$HOME/README.md" /opt/app-root/share/workbench-docs/README.md
@@ -188,9 +196,9 @@ test_image() {
   podman logs "$container" > "$STATE/runtime.log" 2>&1
   cleanup_test
   trap - EXIT
-  python3 - "$STATE/test-report.json" "$tested_id" "$uid" "$PACKAGE_MODE" <<'PY'
+  python3 - "$STATE/test-report.json" "$tested_id" "$uid" "$PACKAGE_MODE" "$SERVICE_KIND" <<'PY'
 import json,sys
-json.dump({'imageId':sys.argv[2], 'uid':int(sys.argv[3]), 'group':0,'packageMode':sys.argv[4], 'importsNetwork':'none','readmeSeeded':True,'userReadmePreserved':True,'httpPrefix':'/workbench-probe/','port':8888},open(sys.argv[1],'w'),indent=2)
+json.dump({'imageId':sys.argv[2], 'uid':int(sys.argv[3]), 'group':0,'packageMode':sys.argv[4], 'importsNetwork':'none','readmeSeeded':True,'userReadmePreserved':True,'httpPrefix':'/workbench-probe/','port':8888,'controllerNotebookArgsTested':sys.argv[5]=='jupyter'},open(sys.argv[1],'w'),indent=2)
 PY
   echo "Tests passed as UID $uid, group 0."
 }

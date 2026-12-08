@@ -9,9 +9,9 @@ runner stack were removed after their exact deletion lists were approved.
 | datascience-maas | network=none, passed | loopback wheel mirror, passed | offline 39026; index 40033 | empty home seeded, user copy preserved; 8888/NB_PREFIX passed | 131 added files; zero findings |
 | codeserver-kiro | network=none, passed | loopback wheel mirror, passed | offline 37326; index 55745 | empty home seeded, user copy preserved; 8888/NB_PREFIX passed | 29 added files; zero findings |
 
-Final registered public images:
+Registered public images (MaaS digest updated by the follow-up below):
 
-- `quay.io/jhurlocker/datascience-maas@sha256:32fc03d2cd4d608fe52dd202e5765ea4484d43d833da2c864e82e846be73a62b`
+- `quay.io/jhurlocker/datascience-maas@sha256:e61745b8114e7bdc4d47d9c4ba46876ad833a64ff56336742b59391fa28145a0`
 - `quay.io/jhurlocker/codeserver-kiro@sha256:30368e1351c6cdbaecd3ebf22cb25a18c4f8e914cbbc3d3c15ffbf04d0c74a35`
 
 Each public digest was pulled anonymously and its config ID matched the tested
@@ -34,7 +34,7 @@ The shipped vendor bases and official Kiro binary are trusted inputs; this is
 not a complete upstream-source security or vulnerability audit.
 
 The two bundle tarballs passed their outer SHA-256 checks; each build verifies
-the full internal manifest. Seven metadata/integrity/configuration tests,
+the full internal manifest. Eight metadata/integrity/configuration tests,
 Python/YAML/Bash syntax checks, preflight and git diff checks passed. A deliberate
 failed import test verified that temporary containers/volumes are cleaned and
 an old passing test receipt is invalidated.
@@ -48,3 +48,25 @@ still requires outbound HTTPS to AWS.
 
 Detailed sanitized receipts and logs remain in the local, gitignored
 progress/evidence/script-first directory.
+
+## RHOAI controller startup regression follow-up
+
+The initial host tests covered NB_PREFIX-only launch. A real RHOAI workbench
+exposed a missed case: the controller already puts --ServerApp.base_url in
+NOTEBOOK_ARGS, while the wrapper also derived NOTEBOOK_BASE_URL from NB_PREFIX.
+The shipped launcher passed both, and Jupyter exited with “base_url only accepts
+one value, got 2”. The initial checks did not prove this controller case.
+
+The wrapper now derives NOTEBOOK_BASE_URL only when that setting is absent from
+both the environment and NOTEBOOK_ARGS. Executable regression cases cover equals
+and whitespace syntax, multiline controller arguments, standalone fallback and
+explicit environment settings. The host integration test now supplies real
+controller-style flags and requires HTTP200 from the prefixed Jupyter status API.
+
+The rebuilt MaaS image passed its network=none build, random UID28266/group0
+runtime and README tests, all added-layer/config/history credential audits
+(zero findings), and publication/import by digest. The existing workbench was
+rolled to that immutable digest. Live validation: both containers Ready, zero
+restarts, HTTP200 from the real notebook-prefixed /api/status, exactly one
+base_url option in the running Jupyter process, UID1000980000/group0, and README
+present. The same bound PVC identity was retained; no user storage was deleted.

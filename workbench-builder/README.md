@@ -53,8 +53,11 @@ unlisted bundle files before building.
 The shipped bases launch differently: datascience has Entrypoint
 `["start-notebook.sh"]` and no Cmd; code-server has no Entrypoint and Cmd
 `["/opt/app-root/bin/run-code-server.sh"]`. The generated wrapper preserves these
-arguments. It also maps NB_PREFIX to NOTEBOOK_BASE_URL when the latter is unset,
-as required by the RHOAI 3.5 Jupyter launcher.
+arguments. It maps NB_PREFIX to NOTEBOOK_BASE_URL only when the latter is unset **and**
+NOTEBOOK_ARGS does not already contain --ServerApp.base_url. RHOAI injects that
+CLI flag itself; adding the environment fallback in that case makes Jupyter
+reject a duplicate setting. The Jupyter integration test includes the real
+controller-style NOTEBOOK_ARGS and verifies its status API under the prefix.
 
 ## Validation
 
