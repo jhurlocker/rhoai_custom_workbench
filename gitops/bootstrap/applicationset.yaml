@@ -1,0 +1,110 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: maas-tenants
+  namespace: maas-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions:
+  - missingkey=error
+  generators:
+  - git:
+      repoURL: https://<repository-host>/<repository-owner>/<repository-name>.git
+      revision: main
+      files:
+      - path: gitops/tenants/*.yaml
+      - path: gitops/tenants/example-*.yaml
+        exclude: true
+      values:
+        maasApiUrl: https://<maas-gateway>
+  syncPolicy:
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      name: maas-{{ .project }}
+    spec:
+      project: maas-onboarding
+      source:
+        repoURL: https://<repository-host>/<repository-owner>/<repository-name>.git
+        targetRevision: main
+        path: gitops/base
+        kustomize:
+          namespace: '{{ .project }}'
+          patches:
+          - target:
+              kind: Namespace
+              name: user1-ds
+            patch: "[\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/annotations/openshift.io~1display-name\"\
+              ,\n    \"value\": {{ .displayName | toJson }}\n  }\n]"
+          - target:
+              kind: RoleBinding
+              name: workbench-user
+            patch: "[\n  {\n    \"op\": \"replace\",\n    \"path\": \"/subjects/0/name\",\n    \"value\": {{ .user\
+              \ | toJson }}\n  }\n]"
+          - target:
+              kind: ConfigMap
+              name: maas-config
+            patch: "[\n  {\n    \"op\": \"replace\",\n    \"path\": \"/data/MAAS_API_URL\",\n    \"value\": {{ .values.maasApiUrl\
+              \ | toJson }}\n  }\n]"
+          - target:
+              kind: PersistentVolumeClaim
+              name: datascience-maas-storage
+            patch: "[\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/name\",\n    \"value\": {{ printf\
+              \ \"%s-storage\" .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"\
+              /spec/resources/requests/storage\",\n    \"value\": {{ .workbench.storage | toJson }}\n  }\n]"
+          - target:
+              kind: Notebook
+              name: datascience-maas
+            patch: "[\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/name\",\n    \"value\": {{ .workbench.name\
+              \ | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/labels/app\",\n    \"\
+              value\": {{ .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/annotations/openshift.io~1display-name\"\
+              ,\n    \"value\": {{ .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\"\
+              : \"/metadata/annotations/opendatahub.io~1user\",\n    \"value\": {{ .user | toJson }}\n  },\n  {\n\
+              \    \"op\": \"replace\",\n    \"path\": \"/metadata/annotations/opendatahub.io~1username\",\n   \
+              \ \"value\": {{ .user | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/metadata/annotations/notebooks.opendatahub.io~1last-image-selection\"\
+              ,\n    \"value\": {{ .workbench.imageStreamTag | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n\
+              \    \"path\": \"/spec/template/spec/serviceAccountName\",\n    \"value\": {{ .workbench.name | toJson\
+              \ }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/name\"\
+              ,\n    \"value\": {{ .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\"\
+              : \"/spec/template/spec/containers/0/image\",\n    \"value\": {{ .workbench.image | toJson }}\n  },\n\
+              \  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/env/0/value\",\n\
+              \    \"value\": {{ printf \"--ServerApp.port=8888\\n--ServerApp.token=''\\n--ServerApp.password=''\\\
+              n--ServerApp.base_url=/notebook/%s/%s\\n--ServerApp.quit_button=False\" .project .workbench.name |\
+              \ toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/env/1/value\"\
+              ,\n    \"value\": {{ .workbench.imageStreamTag | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n\
+              \    \"path\": \"/spec/template/spec/containers/0/livenessProbe/httpGet/path\",\n    \"value\": {{\
+              \ printf \"/notebook/%s/%s/api\" .project .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"replace\"\
+              ,\n    \"path\": \"/spec/template/spec/containers/0/readinessProbe/httpGet/path\",\n    \"value\"\
+              : {{ printf \"/notebook/%s/%s/api\" .project .workbench.name | toJson }}\n  },\n  {\n    \"op\": \"\
+              replace\",\n    \"path\": \"/spec/template/spec/containers/0/resources/requests/cpu\",\n    \"value\"\
+              : {{ index (dict \"small\" \"2\" \"medium\" \"4\" \"large\" \"8\") .workbench.size | toJson }}\n \
+              \ },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/resources/limits/cpu\"\
+              ,\n    \"value\": {{ index (dict \"small\" \"2\" \"medium\" \"4\" \"large\" \"8\") .workbench.size\
+              \ | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/resources/requests/memory\"\
+              ,\n    \"value\": {{ index (dict \"small\" \"4Gi\" \"medium\" \"8Gi\" \"large\" \"16Gi\") .workbench.size\
+              \ | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/containers/0/resources/limits/memory\"\
+              ,\n    \"value\": {{ index (dict \"small\" \"4Gi\" \"medium\" \"8Gi\" \"large\" \"16Gi\") .workbench.size\
+              \ | toJson }}\n  },\n  {\n    \"op\": \"replace\",\n    \"path\": \"/spec/template/spec/volumes/0/persistentVolumeClaim/claimName\"\
+              ,\n    \"value\": {{ printf \"%s-storage\" .workbench.name | toJson }}\n  }\n]"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .project }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - RespectIgnoreDifferences=true
+      ignoreDifferences:
+      - group: kubeflow.org
+        kind: Notebook
+        jsonPointers:
+        - /metadata/annotations/kubeflow-resource-stopped
+        jqPathExpressions:
+        - .spec.template.spec.containers[] | select(.name == "kube-rbac-proxy")
+        - .spec.template.spec.volumes[]? | select(.name == "kube-rbac-proxy-config" or .name == "kube-rbac-proxy-tls-certificates"
+          or .name == "trusted-ca" or .name == "runtime-images")
+        - .spec.template.spec.containers[] | select(.name == {{ .workbench.name | toJson }}) | .volumeMounts[]?
+          | select(.name == "trusted-ca" or .name == "runtime-images")
+        - .spec.template.spec.containers[] | select(.name == {{ .workbench.name | toJson }}) | .env
+        - .spec.template.spec.containers[] | select(.name == {{ .workbench.name | toJson }}) | .envFrom

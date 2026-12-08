@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maas-config
+  namespace: user1-ds
+data:
+  MAAS_API_URL: https://<maas-gateway>

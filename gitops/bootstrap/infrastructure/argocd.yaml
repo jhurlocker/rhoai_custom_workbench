@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1beta1
+kind: ArgoCD
+metadata:
+  name: maas
+  namespace: maas-gitops
+spec:
+  defaultClusterScopedRoleDisabled: true
+  applicationSet:
+    enabled: true
+  controller:
+    respectRBAC: strict
+  server:
+    route:
+      enabled: true
+      tls:
+        termination: reencrypt
+        insecureEdgeTerminationPolicy: Redirect
+  rbac:
+    defaultPolicy: ''
+    policy: 'g, system:cluster-admins, role:admin
+
+      '
+    scopes: '[groups]'
+  sso:
+    provider: dex
+    dex:
+      openShiftOAuth: true
+  resourceExclusions: "- apiGroups:\n  - ''\n  clusters:\n  - '*'\n  kinds:\n  - Secret\n"
+  resourceInclusions: "- apiGroups:\n  - ''\n  clusters:\n  - '*'\n  kinds:\n  - Namespace\n\
+    \  - ConfigMap\n  - PersistentVolumeClaim\n  - Pod\n  - Service\n  - Event\n-\
+    \ apiGroups:\n  - kubeflow.org\n  clusters:\n  - '*'\n  kinds:\n  - Notebook\n\
+    - apiGroups:\n  - apps\n  clusters:\n  - '*'\n  kinds:\n  - StatefulSet\n- apiGroups:\n\
+    \  - rbac.authorization.k8s.io\n  clusters:\n  - '*'\n  kinds:\n  - RoleBinding\n"
+  resourceHealthChecks:
+  - group: kubeflow.org
+    kind: Notebook
+    check: "hs = {status = \"Progressing\", message = \"Waiting for workbench\"}\n\
+      if obj.metadata.annotations ~= nil and obj.metadata.annotations[\"kubeflow-resource-stopped\"\
+      ] ~= nil then\n  hs.status = \"Healthy\"\n  hs.message = \"Stopped by user\"\
+      \nelseif obj.status ~= nil and obj.status.readyReplicas ~= nil and obj.status.readyReplicas\
+      \ > 0 then\n  hs.status = \"Healthy\"\n  hs.message = \"Workbench ready\"\n\
+      end\nreturn hs\n"

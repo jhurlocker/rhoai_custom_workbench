@@ -1,0 +1,60 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: maas-control-plane
+  namespace: maas-gitops
+rules:
+- apiGroups:
+  - argoproj.io
+  resources:
+  - applications
+  - applications/status
+  - applications/finalizers
+  - appprojects
+  - applicationsets
+  - applicationsets/status
+  - applicationsets/finalizers
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ''
+  resources:
+  - events
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: maas-control-plane
+  namespace: maas-gitops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: maas-control-plane
+subjects:
+- kind: ServiceAccount
+  name: maas-argocd-application-controller
+  namespace: maas-gitops
+- kind: ServiceAccount
+  name: maas-argocd-server
+  namespace: maas-gitops

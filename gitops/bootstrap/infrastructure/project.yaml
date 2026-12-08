@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: maas-onboarding
+  namespace: maas-gitops
+spec:
+  description: Tenant workbench onboarding; dashboard owns credentials and environment
+  sourceRepos:
+  - https://<repository-host>/<repository-owner>/<repository-name>.git
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: user1-ds
+  - server: https://kubernetes.default.svc
+    namespace: user2-ds
+  clusterResourceWhitelist:
+  - group: ''
+    kind: Namespace
+  namespaceResourceWhitelist:
+  - group: ''
+    kind: ConfigMap
+  - group: ''
+    kind: PersistentVolumeClaim
+  - group: kubeflow.org
+    kind: Notebook
+  - group: rbac.authorization.k8s.io
+    kind: RoleBinding

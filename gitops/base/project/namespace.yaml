@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: user1-ds
+  labels:
+    opendatahub.io/dashboard: 'true'
+    argocd.argoproj.io/managed-by: maas-gitops
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    openshift.io/display-name: User 1 Data Science

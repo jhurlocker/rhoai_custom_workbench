@@ -1,0 +1,9 @@
+user: user2
+project: user2-ds
+displayName: User 2 Data Science
+workbench:
+  name: datascience-maas
+  imageStreamTag: datascience-maas:custom
+  image: quay.io/jhurlocker/datascience-maas@sha256:0010827bd1d28fad2dc45e0bc0e93dc41e7a5d7d3527b9625935bc8e8f96a8e5
+  size: small
+  storage: 20Gi

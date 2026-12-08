@@ -5,12 +5,22 @@ and `more-itertools`, and can call models published through Models-as-a-Service.
 
 ## One-time setup
 
-1. Create a MaaS API key in the OpenShift AI dashboard. Copy it when shown.
-2. When creating or editing this workbench, add:
-   - `MAAS_API_KEY`: your key, supplied as a **Secret**.
-   - `MAAS_API_URL`: your administrator's MaaS discovery endpoint, such as
-     `https://maas.apps.example.com`. Skip this if the image administrator preset it.
-3. Open a terminal. The workbench environment overrides any image URL default.
+GitOps onboarding presets `MAAS_API_URL`. Add your own MaaS key once:
+
+1. In the OpenShift AI dashboard, create a MaaS API key. Copy it; it is shown once.
+2. Edit your workbench → **Environment variables** → add a **Secret** with key
+   `MAAS_API_KEY` and your copied value. Save, and restart if prompted.
+3. Open a terminal and run the examples below. Keep the key out of terminal output.
+
+When the key expires, create a new one, update the variable, and restart. Your
+key belongs to your account; onboarding does not create or rotate it for you.
+Argo CD preserves dashboard environment edits and your stopped/running choice.
+
+If your workbench was created without onboarding, also set `MAAS_API_URL` to
+your administrator's discovery endpoint, such as `https://<maas-gateway>`.
+The workbench environment overrides an image URL default. An explicit
+`MAAS_API_KEY` entry overrides any same-named value imported with `envFrom`;
+use the dashboard's Secret option rather than a plaintext value.
 
 ## Discover a model
 

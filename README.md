@@ -57,3 +57,10 @@ credentials in OpenShift.
 Generated `.work/` contexts, wheels, test/push receipts, and `dist/` bundles are
 ignored by git. There is no automatic runner registration or in-cluster build
 configuration in this solution.
+
+## Onboarding users with GitOps
+
+The [GitOps onboarding templates](gitops/README.md) create each user's OpenShift
+AI project and workbench, with `MAAS_API_URL` preset from a ConfigMap. Users
+create their own MaaS key in the dashboard and add `MAAS_API_KEY` as a Secret
+environment variable; Argo preserves these dashboard edits.

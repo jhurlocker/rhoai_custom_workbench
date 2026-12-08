@@ -10,3 +10,6 @@ __pycache__/
 
 # Per-cluster defaults stay local; publish only the placeholder template.
 /config/env.yaml
+
+# Hold real bootstrap values locally until repository privacy is verified.
+/clusters/current/
