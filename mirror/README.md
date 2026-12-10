@@ -2,7 +2,6 @@
 
 `imageset-config.yaml` is an oc-mirror v2 inventory containing only the two
 shipped, digest-pinned RHOAI workbench bases used by the host build recipes.
-Buildah, GitLab, and Runner images have been removed from the solution.
 
 Use the generated mirror mappings as the explicit full references in
 `mirror.baseImages` in the disconnected environment config. The host script

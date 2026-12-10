@@ -36,8 +36,7 @@ software:
 allowRpm: false
 ```
 
-The bundled documentation is always the recipe's local README. No GitLab docs
-transport, API token, deploy token or fetch-docs step is involved.
+The bundled documentation is always the recipe's local README.
 
 No RPMs are installed by the supplied recipes. A future recipe that invokes
 `dnf`, `microdnf` or `yum` must explicitly set `allowRpm: true` and configure a

@@ -1,9 +1,7 @@
 # Custom RHOAI workbench images
 
 Build custom workbench images with **Podman on a build host**, then push them to
-a registry and register their immutable digests in OpenShift AI. No in-cluster
-builds or Kubernetes GitLab Runner are required. A future shell executor can
-invoke the same script.
+a registry and register their immutable digests in OpenShift AI.
 
 Two recipes are included:
 
@@ -52,11 +50,9 @@ credentials in OpenShift.
 - [Adding a recipe](docs/adding-a-recipe.md)
 - [Air-gap preparation and transfer](docs/air-gap.md)
 - [Validation record](docs/validation.md)
-- [Retired GitLab teardown plan](docs/gitlab-teardown-plan.md)
 
 Generated `.work/` contexts, wheels, test/push receipts, and `dist/` bundles are
-ignored by git. There is no automatic runner registration or in-cluster build
-configuration in this solution.
+ignored by git.
 
 ## Onboarding users with GitOps
 

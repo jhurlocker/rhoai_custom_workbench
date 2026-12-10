@@ -1,8 +1,6 @@
 # Validation record — 2026-12-07
 
-Both recipes completed the host-Podman build/test/push/register flow. No
-in-cluster build jobs, custom SCCs, or runner were used. GitLab and the retired
-runner stack were removed after their exact deletion lists were approved.
+Both recipes completed the host-Podman build/test/push/register flow.
 
 | Recipe | Wheelhouse build | Internal-index build | Random UID / group 0 | README and web startup | Added-layer audit |
 |---|---|---|---|---|---|
